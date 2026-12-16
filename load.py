@@ -7,6 +7,9 @@ import logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+# Путь к БД (можно переопределить в тестах)
+DB_PATH = 'data/weather.db'
+
 def load_to_sqlite():
     files = glob.glob('data/processed/weather_*.csv')
     if not files:
@@ -22,15 +25,12 @@ def load_to_sqlite():
 
     os.makedirs('data', exist_ok=True)
     
-    # Контекстный менеджер — соединение закроется даже при ошибке
-    with sqlite3.connect('data/weather.db') as conn:
+    with sqlite3.connect(DB_PATH) as conn:
         df.to_sql('weather', conn, if_exists='replace', index=False)
         
-        # Проверяем результат загрузки
         result = pd.read_sql('SELECT COUNT(*) as n FROM weather', conn)
         count = result['n'][0]
         
-        # Выводим первую строку для быстрой проверки
         preview = pd.read_sql('SELECT * FROM weather LIMIT 1', conn)
         logger.info(f"Загружено {count} строк в таблицу weather")
         logger.info(f"Пример данных:\n{preview.to_string(index=False)}")
